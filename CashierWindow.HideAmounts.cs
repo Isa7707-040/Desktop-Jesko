@@ -37,6 +37,10 @@ namespace StoreSystem.Desktop
                         if (s is CashierWindow cw)
                         {
                             try { cw.InitHideAmounts(); } catch { }
+                            // Kassir oynasi qo'shimcha tuzatishlari (kichik monitor
+                            // moslashuvi + "Mening sotuvlarim" bugungi kun). Alohida
+                            // faylda (CashierWindow.Fixes.cs) — shu yerdan chaqiramiz.
+                            try { cw.ApplyCashierFixes(); } catch { }
                         }
                     }));
             }
@@ -68,7 +72,7 @@ namespace StoreSystem.Desktop
                 {
                     _btnHideAmounts = new Button
                     {
-                        Content = "\uD83D\uDC41  Summalarni yashirish",
+                        Content = "\uD83D\uDC41 Summalarni yashirish",
                         Height = 40,
                         Margin = new Thickness(10, 0, 0, 0),
                         Padding = new Thickness(14, 0, 14, 0),
@@ -117,8 +121,8 @@ namespace StoreSystem.Desktop
             if (_btnHideAmounts != null)
             {
                 _btnHideAmounts.Content = _amountsHidden
-                    ? "\uD83D\uDE48  Summalarni ko'rsatish"
-                    : "\uD83D\uDC41  Summalarni yashirish";
+                    ? "\uD83D\uDE48 Summalarni ko'rsatish"
+                    : "\uD83D\uDC41 Summalarni yashirish";
             }
             ApplyAmountMask();
         }
