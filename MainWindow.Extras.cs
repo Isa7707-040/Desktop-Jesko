@@ -10,17 +10,18 @@ using System.Windows.Media;
 
 namespace StoreSystem.Desktop
 {
-    // ════════════════════════════════════════════════════
-    //  MainWindow qo'shimcha funksiyalari (mavjud kodga TEGILMAYDI):
+    // ═════════════════════════════════════════
+    // MainWindow qo'shimcha funksiyalari (mavjud kodga TEGILMAYDI):
     //   1) Dashboard "UMUMIY QARZ" kartasi = mijozlar qarzi + firmalar qarzi
     //   2) Mijozlar va Firmalar bo'limlari yuqorisida JAMI statistika
     //   3) Har bir bo'lim yuqorisida "Excelga yuklash" tugmasi
     //   4) Mijoz to'lovlari tarixi (qarz tugasa ham ko'rinadi)
     //   5) OMBOR bo'limi (yangi) — InitOmbor()
     //   6) REVIZIYA bo'limi (yangi) — InitReviziya()
-    //  InitExtras() oyna Loaded bo'lganda LoginWindow ichidagi global handler
-    //  tomonidan bir marta chaqiriladi.
-    // ════════════════════════════════════════════════════
+    //   7) Dashboard/Savdolar sanasi har kirilganda BUGUNGI kun — SetupDailyDateDefaults()
+    // InitExtras() oyna Loaded bo'lganda LoginWindow ichidagi global handler
+    // tomonidan bir marta chaqiriladi.
+    // ═════════════════════════════════════════
     public partial class MainWindow
     {
         private bool _extrasInit;
@@ -55,11 +56,55 @@ namespace StoreSystem.Desktop
 
             // 6) REVIZIYA bo'limi (yangi bo'lim — nav tugma + panel)
             TryRun(InitReviziya);
+
+            // 7) Dashboard/Savdolar sanasi har safar BUGUNGI kun bilan ochilsin
+            TryRun(SetupDailyDateDefaults);
         }
 
         private static void TryRun(Action a) { try { a(); } catch { } }
 
-        // ── Ranglar / yordamchilar ───────────────────────────────────
+        // ════════ 7) KUNLIK SANA (default = bugun) ════════
+        // Muammo: Savdolar bo'limi "oxirgi 30 kun" bilan ochilardi. Endi
+        // Dashboard ham, Savdolar ham har safar bo'limga kirilganda BUGUNGI
+        // kunga qaytadi (tun yarmidan o'tsa ham — ilova ochiq qolsa ham).
+        // Kerak bo'lsa foydalanuvchi filtrdan boshqa sana oralig'ini tanlaydi;
+        // "Filtr" tugmasi tanlangan sanani buzmaydi (u alohida handler).
+        private void SetupDailyDateDefaults()
+        {
+            // Boshlang'ich (birinchi ochilish): Savdolar ham bugun bo'lsin.
+            try { if (DpOrderFrom != null) DpOrderFrom.SelectedDate = DateTime.Today; } catch { }
+            try { if (DpOrderTo != null) DpOrderTo.SelectedDate = DateTime.Today; } catch { }
+            try { if (DpFrom != null) DpFrom.SelectedDate = DateTime.Today; } catch { }
+            try { if (DpTo != null) DpTo.SelectedDate = DateTime.Today; } catch { }
+
+            // Har safar "Dashboard" bo'limiga kirilganda — bugunga qaytar + qayta yukla
+            if (BtnNavDashboard != null)
+                BtnNavDashboard.Click += (_, _) =>
+                {
+                    try
+                    {
+                        DpFrom.SelectedDate = DateTime.Today;
+                        DpTo.SelectedDate = DateTime.Today;
+                        LoadDashboard();
+                    }
+                    catch { }
+                };
+
+            // Har safar "Savdolar" bo'limiga kirilganda — bugunga qaytar + qayta yukla
+            if (BtnNavOrders != null)
+                BtnNavOrders.Click += (_, _) =>
+                {
+                    try
+                    {
+                        DpOrderFrom.SelectedDate = DateTime.Today;
+                        DpOrderTo.SelectedDate = DateTime.Today;
+                        LoadOrders();
+                    }
+                    catch { }
+                };
+        }
+
+        // ── Ranglar / yordamchilar ────────────────────────────
         private static Brush Hex(string hex) =>
             (Brush)(new BrushConverter().ConvertFromString(hex) ?? Brushes.White);
 
@@ -76,7 +121,7 @@ namespace StoreSystem.Desktop
         {
             var b = new Button
             {
-                Content = "\u2B07  Excelga yuklash",
+                Content = "\u2B07 Excelga yuklash",
                 Height = 42,
                 Padding = new Thickness(18, 0, 18, 0),
                 Cursor = Cursors.Hand,
@@ -108,7 +153,7 @@ namespace StoreSystem.Desktop
             panel.Children.Insert(0, grid);
         }
 
-        // ── Statistika chip (kichik karta) ──────────────────────────────
+        // ── Statistika chip (kichik karta) ──────────────────────
         private Border StatChip(string label, out TextBlock value, string accentHex)
         {
             var inner = new StackPanel();
@@ -152,7 +197,7 @@ namespace StoreSystem.Desktop
             return grid;
         }
 
-        // ── MIJOZLAR bo'limi: statistika + eksport ────────────────────────
+        // ── MIJOZLAR bo'limi: statistika + eksport ────────────────
         private void AddClientsBar()
         {
             if (PanelClients == null || DgClients == null) return;
@@ -180,7 +225,7 @@ namespace StoreSystem.Desktop
             catch { }
         }
 
-        // ── FIRMALAR bo'limi: statistika + eksport ────────────────────────
+        // ── FIRMALAR bo'limi: statistika + eksport ────────────────
         private void AddSuppliersBar()
         {
             if (PanelSuppliers == null || DgSuppliers == null) return;
@@ -208,7 +253,7 @@ namespace StoreSystem.Desktop
             catch { }
         }
 
-        // ── 1) DASHBOARD qarz kartasi = mijoz + firma ────────────────────
+        // ── 1) DASHBOARD qarz kartasi = mijoz + firma ────────────────
         private void HookDebtCard()
         {
             if (TxtDebt == null) return;
@@ -236,7 +281,7 @@ namespace StoreSystem.Desktop
                 if (TxtDebt.Parent is StackPanel sp && sp.Children.Count >= 3 &&
                     sp.Children[2] is TextBlock sub)
                 {
-                    sub.Text = $"Mijoz: {clientDebt:N0}  \u2022  Firma: {supplierDebt:N0}";
+                    sub.Text = $"Mijoz: {clientDebt:N0} \u2022 Firma: {supplierDebt:N0}";
                 }
             }
             catch { }
@@ -244,9 +289,9 @@ namespace StoreSystem.Desktop
         }
 
         // ══════════════ 4) MIJOZ TO'LOVLARI TARIXI (admin) ══════════════
-        //  Firma (SupplierHistoryDialog) kabi — endi mijozda ham: har qatorda
-        //  "Tarix" tugmasi + qatorga 2 marta bosish. Qarz 0 bo'lsa ham butun
-        //  to'lovlar tarixi ko'rinadi (read-only ClientPaymentHistoryDialog).
+        // Firma (SupplierHistoryDialog) kabi — endi mijozda ham: har qatorda
+        // "Tarix" tugmasi + qatorga 2 marta bosish. Qarz 0 bo'lsa ham butun
+        // to'lovlar tarixi ko'rinadi (read-only ClientPaymentHistoryDialog).
         private void AddClientHistoryAccess()
         {
             if (DgClients == null) return;
@@ -305,7 +350,7 @@ namespace StoreSystem.Desktop
             catch { }
         }
 
-        // ══════════════ 3) EXCEL EKSPORT — har bo'lim ═══════════════════
+        // ══════════════ 3) EXCEL EKSPORT — har bo'lim ═══════════════
         private void ExportProducts()
         {
             var items = DgProducts.Items.OfType<ProductDto>().ToList();
@@ -324,7 +369,7 @@ namespace StoreSystem.Desktop
             var headers = new List<string> { "ID", "Mijoz ismi", "Telefon", "Qarz (so'm)", "Holat" };
             var rows = items.Select(c => (IList<object?>)new List<object?>
             {
-                c.Id, c.Name, string.IsNullOrWhiteSpace(c.Phone) ? "—" : c.Phone,
+                c.Id, c.Name, string.IsNullOrWhiteSpace(c.Phone) ? "\u2014" : c.Phone,
                 c.DebtBalance, c.HasDebt ? "Qarzdor" : "Qarzsiz"
             });
             ExcelExport.Export(this, "Mijozlar", "Mijozlar", headers, rows);
