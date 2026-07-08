@@ -7,8 +7,10 @@ namespace StoreSystem.Desktop
     // ═════════════════════════════════════════
     //  KASSIR OYNASI — QO'SHIMCHA TUZATISHLAR
     //  Mavjud CashierWindow kodiga (konstruktor, XAML) UMUMAN TEGILMAYDI.
-    //  Hamma narsa oyna "Loaded" bo'lganda class-level handler orqali
-    //  ishga tushadi — shu sabab boshqa hech narsa buzilmaydi.
+    //  Bu metod (ApplyCashierFixes) CashierWindow.HideAmounts.cs dagi mavjud
+    //  global "Window.Loaded" handleridan chaqiriladi — shuning uchun yangi
+    //  static konstruktor kerak emas (partial class'da bittadan ortiq static
+    //  ctor bo'lmaydi — CS0111 xatosining sababi shu edi).
     //
     //  1) Kichik monitorga (masalan 1366x768) to'liq moslash:
     //     butun kontent proporsional kichrayadi, hech narsa kesilmaydi.
@@ -19,21 +21,8 @@ namespace StoreSystem.Desktop
     {
         private bool _fixesApplied;
 
-        // Static konstruktor: har bir CashierWindow yaratilishidan oldin bir marta
-        // ishlaydi va "Loaded" hodisasiga class-darajali handler ulaydi. Mavjud
-        // konstruktorga tegmaymiz — shuning uchun eski kod o'zgarishsiz qoladi.
-        static CashierWindow()
-        {
-            EventManager.RegisterClassHandler(
-                typeof(CashierWindow),
-                LoadedEvent,
-                new RoutedEventHandler((s, _) =>
-                {
-                    if (s is CashierWindow w) w.ApplyCashierFixes();
-                }));
-        }
-
-        private void ApplyCashierFixes()
+        // HideAmounts.cs dagi global Loaded handleridan chaqiriladi (har CashierWindow uchun).
+        internal void ApplyCashierFixes()
         {
             if (_fixesApplied) return;
             _fixesApplied = true;
@@ -57,7 +46,6 @@ namespace StoreSystem.Desktop
             catch { }
 
             // ── 2) "MENING SOTUVLARIM" — default BUGUNGI kun ──
-            // Boshlang'ich sana bugun bo'lsin (avval -30 kun edi).
             try
             {
                 DpHistFrom.SelectedDate = DateTime.Today;
@@ -67,8 +55,6 @@ namespace StoreSystem.Desktop
 
             // Har safar "Mening sotuvlarim" bo'limiga o'tilganda sanani bugunga
             // qaytaramiz va qayta yuklaymiz (tun yarmidan o'tsa ham to'g'ri bo'ladi).
-            // Bu handler XAML'dagi asosiy bosish handleridan KEYIN ishlaydi —
-            // shuning uchun natijada har doim bugungi kun ko'rsatiladi.
             try
             {
                 if (BtnViewHistory != null)
